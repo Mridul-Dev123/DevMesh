@@ -8,9 +8,10 @@ const toTrimmedString = (value) => (typeof value === 'string' ? value.trim() : '
 const isNonEmptyString = (value) => typeof value === 'string' && value.trim().length > 0;
 
 const parseInteger = (value) => {
-  if (typeof value === 'number' && Number.isInteger(value)) return value;
+  if (typeof value === 'number' && Number.isSafeInteger(value)) return value;
   if (typeof value !== 'string' || !/^-?\d+$/.test(value)) return null;
-  return Number(value);
+  const parsed = Number(value);
+  return Number.isSafeInteger(parsed) ? parsed : null;
 };
 
 const failValidation = (errors) =>

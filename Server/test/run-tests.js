@@ -10,7 +10,9 @@ import {
 } from '../src/utils/notifications.js';
 import {
   validateCreateCommentBody,
+  validatePageLimitQuery,
   validateRegisterBody,
+  validateSkipTakeQuery,
   validateUuidParam,
 } from '../src/middleware/validateRequest.js';
 
@@ -121,6 +123,36 @@ addTest('validateUuidParam rejects malformed UUID', async () => {
 
   assert.ok(error instanceof ApiError);
   assert.equal(error.statusCode, 400);
+});
+
+addTest('pagination validators accept values within their configured limits', async () => {
+  const pageLimitError = await runMiddleware(validatePageLimitQuery({ maxLimit: 20 }), {
+    query: { page: '1', limit: '20' },
+  });
+  const skipTakeError = await runMiddleware(validateSkipTakeQuery({ maxTake: 20 }), {
+    query: { skip: '0', take: '20' },
+  });
+
+  assert.equal(pageLimitError, undefined);
+  assert.equal(skipTakeError, undefined);
+});
+
+addTest('pagination validators reject exceeded limits and unsafe integers', async () => {
+  const pageLimitError = await runMiddleware(validatePageLimitQuery({ maxLimit: 20 }), {
+    query: { page: '0', limit: '21' },
+  });
+  const skipTakeError = await runMiddleware(validateSkipTakeQuery({ maxTake: 20 }), {
+    query: { skip: '9007199254740992', take: '21' },
+  });
+
+  assert.deepEqual(
+    pageLimitError.errors.map(({ field }) => field),
+    ['page', 'limit']
+  );
+  assert.deepEqual(
+    skipTakeError.errors.map(({ field }) => field),
+    ['skip', 'take']
+  );
 });
 
 addTest('error handler returns structured 400 for invalid JSON', async () => {
